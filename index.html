@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoFix Helper</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: 'DM Sans', sans-serif; }
+    .font-mono { font-family: 'Space Mono', monospace; }
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    .slide-up { animation: slideUp 0.5s ease-out; }
+    .slide-right { animation: slideRight 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideRight { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    .step-card { animation: slideUp 0.5s ease-out backwards; }
+    .step-card:nth-child(1) { animation-delay: 0.1s; }
+    .step-card:nth-child(2) { animation-delay: 0.2s; }
+    .step-card:nth-child(3) { animation-delay: 0.3s; }
+    .step-card:nth-child(4) { animation-delay: 0.4s; }
+    .step-card:nth-child(5) { animation-delay: 0.5s; }
+    .step-card:nth-child(6) { animation-delay: 0.6s; }
+    .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.4); opacity: 1; } }
+    input:focus, select:focus, textarea:focus { outline: none; }
+    .issue-chip { transition: all 0.2s ease; }
+    .issue-chip:hover { transform: translateY(-2px); }
+    .issue-chip.selected { transform: scale(1.03); }
+    .progress-bar { transition: width 0.6s ease; }
+    .glow { box-shadow: 0 0 30px rgba(255, 107, 53, 0.15); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full overflow-auto" style="background-color: #0d0d0d; color: #e8e4df;"><!-- Progress Bar -->
+   <div class="sticky top-0 z-50" style="background-color: #0d0d0d;">
+    <div class="w-full h-1" style="background-color: #1a1a1a;">
+     <div id="progressBar" class="h-full progress-bar" style="width: 33%; background-color: #ff6b35;"></div>
+    </div>
+   </div><!-- PAGE 1: Vehicle Input -->
+   <div id="page1" class="fade-in" style="min-height: 100%;">
+    <div class="max-w-lg mx-auto px-5 py-8"><!-- Header -->
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: #ff6b35;"><i data-lucide="wrench" style="width:20px;height:20px;color:#0d0d0d;"></i>
+      </div>
+      <h1 id="appTitle" class="text-xl font-bold" style="color: #ff6b35;">AutoFix Helper</h1>
+     </div>
+     <p id="appTagline" class="text-sm mb-8" style="color: #6b6560;">Diagnose &amp; fix your vehicle</p><!-- Vehicle illustration -->
+     <div class="flex justify-center mb-8">
+      <div class="relative">
+       <svg width="200" height="100" viewbox="0 0 200 100"><rect x="30" y="40" width="140" height="40" rx="8" fill="#1a1a1a" stroke="#ff6b35" stroke-width="1.5" /> <rect x="50" y="20" width="100" height="30" rx="6" fill="#1a1a1a" stroke="#ff6b35" stroke-width="1.5" /> <circle cx="60" cy="82" r="12" fill="#1a1a1a" stroke="#ff6b35" stroke-width="1.5" /> <circle cx="60" cy="82" r="5" fill="#ff6b35" opacity="0.3" /> <circle cx="140" cy="82" r="12" fill="#1a1a1a" stroke="#ff6b35" stroke-width="1.5" /> <circle cx="140" cy="82" r="5" fill="#ff6b35" opacity="0.3" /> <rect x="60" y="26" width="35" height="18" rx="3" fill="#ff6b35" opacity="0.1" stroke="#ff6b35" stroke-width="0.5" /> <rect x="105" y="26" width="35" height="18" rx="3" fill="#ff6b35" opacity="0.1" stroke="#ff6b35" stroke-width="0.5" />
+       </svg>
+       <div class="absolute top-2 right-2 w-2 h-2 rounded-full pulse-dot" style="background-color: #ff6b35;"></div>
+      </div>
+     </div><!-- Form -->
+     <div class="space-y-4">
+      <div><label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color: #6b6560;">Make</label>
+       <div class="relative"><i data-lucide="car" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:18px;height:18px;color:#6b6560;"></i> <input id="carMake" type="text" placeholder="e.g. Toyota, Honda, Ford" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm font-medium" style="background-color: #1a1a1a; border: 1.5px solid #2a2a2a; color: #e8e4df;" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='#2a2a2a'">
+       </div>
+      </div>
+      <div><label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color: #6b6560;">Model</label>
+       <div class="relative"><i data-lucide="tag" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:18px;height:18px;color:#6b6560;"></i> <input id="carModel" type="text" placeholder="e.g. Camry, Civic, F-150" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm font-medium" style="background-color: #1a1a1a; border: 1.5px solid #2a2a2a; color: #e8e4df;" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='#2a2a2a'">
+       </div>
+      </div>
+      <div><label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color: #6b6560;">Year</label>
+       <div class="relative"><i data-lucide="calendar" class="absolute left-3 top-1/2 -translate-y-1/2" style="width:18px;height:18px;color:#6b6560;"></i> <input id="carYear" type="number" placeholder="e.g. 2020" min="1980" max="2025" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm font-medium" style="background-color: #1a1a1a; border: 1.5px solid #2a2a2a; color: #e8e4df;" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='#2a2a2a'">
+       </div>
+      </div>
+     </div><button id="toPage2Btn" onclick="goToPage(2)" class="w-full mt-8 py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-[0.98]" style="background-color: #ff6b35; color: #0d0d0d;"> Next: Describe Issue <i data-lucide="arrow-right" style="width:16px;height:16px;"></i> </button>
+    </div>
+   </div><!-- PAGE 2: Problem Input -->
+   <div id="page2" class="fade-in" style="display:none; min-height:100%;">
+    <div class="max-w-lg mx-auto px-5 py-8"><button onclick="goToPage(1)" class="flex items-center gap-1 text-xs font-semibold mb-6 transition-colors hover:brightness-125" style="color: #ff6b35;"> <i data-lucide="arrow-left" style="width:14px;height:14px;"></i> Back </button>
+     <h2 class="text-lg font-bold mb-1">What's the problem?</h2>
+     <p id="vehicleSummary" class="text-xs mb-6" style="color: #6b6560;">Your vehicle: —</p><!-- Common Issues -->
+     <p class="text-xs font-semibold mb-3 uppercase tracking-wider" style="color: #6b6560;">Common Issues</p>
+     <div id="issueChips" class="flex flex-wrap gap-2 mb-6"></div><!-- Custom description -->
+     <div class="mb-6"><label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color: #6b6560;">Describe in detail (optional)</label> <textarea id="issueDesc" rows="3" placeholder="e.g. Grinding noise when braking at low speed..." class="w-full px-4 py-3 rounded-xl text-sm font-medium resize-none" style="background-color: #1a1a1a; border: 1.5px solid #2a2a2a; color: #e8e4df;" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='#2a2a2a'"></textarea>
+     </div><button id="diagnoseBtn" onclick="diagnose()" class="w-full py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-[0.98]" style="background-color: #ff6b35; color: #0d0d0d;"> <i data-lucide="search" style="width:16px;height:16px;"></i> <span id="diagnoseBtnText">Diagnose Issue</span> </button>
+     <div id="diagnoseError" class="hidden mt-3 text-xs text-center" style="color: #ff4444;"></div>
+    </div>
+   </div><!-- PAGE 3: Solution -->
+   <div id="page3" class="fade-in" style="display:none; min-height:100%;">
+    <div class="max-w-lg mx-auto px-5 py-8"><button onclick="goToPage(2)" class="flex items-center gap-1 text-xs font-semibold mb-6 transition-colors hover:brightness-125" style="color: #ff6b35;"> <i data-lucide="arrow-left" style="width:14px;height:14px;"></i> Back </button>
+     <div id="solutionContent"></div>
+    </div>
+   </div>
+  </div>
+  <script>
+  // State
+  let currentPage = 1;
+  let selectedIssue = null;
+
+  const commonIssues = [
+    { id: 'engine_noise', label: 'Engine Noise', icon: 'volume-2' },
+    { id: 'brakes', label: 'Brake Problems', icon: 'disc' },
+    { id: 'battery', label: 'Battery/Starting', icon: 'battery-low' },
+    { id: 'overheating', label: 'Overheating', icon: 'thermometer' },
+    { id: 'oil_leak', label: 'Oil Leak', icon: 'droplets' },
+    { id: 'transmission', label: 'Transmission', icon: 'settings' },
+    { id: 'suspension', label: 'Suspension', icon: 'move-vertical' },
+    { id: 'ac_heat', label: 'AC / Heating', icon: 'wind' },
+    { id: 'lights', label: 'Lights Out', icon: 'lightbulb' },
+    { id: 'exhaust', label: 'Exhaust/Emissions', icon: 'cloud' },
+  ];
+
+  // Repair data
+  const repairData = {
+    engine_noise: {
+      title: 'Engine Noise Diagnosis',
+      difficulty: 'Intermediate',
+      time: '1–3 hours',
+      diffColor: '#ffaa00',
+      summary: 'Engine noises can range from minor belt issues to serious internal problems. This guide covers the most common causes.',
+      steps: [
+        { title: 'Identify the noise type', desc: 'Start the engine and listen carefully. Is it a knocking, ticking, squealing, or grinding sound? Note when it occurs — idle, acceleration, or constant.' },
+        { title: 'Check the serpentine belt', desc: 'Open the hood and visually inspect the belt for cracks, fraying, or glazing. A squealing noise often indicates a worn belt or tensioner.' },
+        { title: 'Inspect engine oil level', desc: 'Pull the dipstick, wipe it clean, reinsert, and check. Low oil can cause ticking or knocking due to insufficient lubrication.' },
+        { title: 'Examine pulleys and tensioner', desc: 'With the engine off, spin each pulley by hand. Any roughness or wobble indicates a failing bearing that needs replacement.' },
+        { title: 'Check for exhaust leaks', desc: 'Look for soot marks or hissing sounds near the exhaust manifold. Leaks here cause a ticking sound that increases with RPM.' },
+        { title: 'Test and resolve', desc: 'Replace worn components as identified. If knocking persists after oil and belt checks, consult a professional — it may indicate internal engine wear.' },
+      ],
+      tools: [
+        { name: 'Socket wrench set', icon: 'wrench' },
+        { name: 'Stethoscope (mechanic\'s)', icon: 'stethoscope' },
+        { name: 'Flashlight', icon: 'flashlight' },
+        { name: 'Oil dipstick', icon: 'pipette' },
+        { name: 'Belt tension gauge', icon: 'ruler' },
+      ],
+      parts: [
+        { name: 'Serpentine belt', icon: 'circle' },
+        { name: 'Belt tensioner', icon: 'settings' },
+        { name: 'Engine oil (5W-30)', icon: 'droplets' },
+        { name: 'Oil filter', icon: 'filter' },
+      ],
+      safety: [
+        'Never reach into a running engine — belts and fans can cause severe injury.',
+        'Allow the engine to cool before touching any components.',
+        'Wear safety glasses and gloves when working under the hood.',
+        'If you suspect internal engine damage, stop and seek professional help.',
+      ]
+    },
+    brakes: {
+      title: 'Brake System Repair',
+      difficulty: 'Intermediate',
+      time: '2–4 hours',
+      diffColor: '#ffaa00',
+      summary: 'Squeaking, grinding, or soft brake pedal? This guide walks you through inspecting and replacing brake pads and rotors.',
+      steps: [
+        { title: 'Safely lift the vehicle', desc: 'Use a jack to raise the car at the proper lift point. Secure with jack stands — never work under a car supported only by a jack.' },
+        { title: 'Remove the wheel', desc: 'Loosen lug nuts before lifting, then fully remove once raised. Set the wheel aside safely.' },
+        { title: 'Inspect brake pads', desc: 'Look through the caliper window. Pads should be at least 3mm thick. If you see the metal backing plate, they need immediate replacement.' },
+        { title: 'Check the rotor surface', desc: 'Run your finger across the rotor (engine off, cool). Deep grooves, scoring, or a lip at the edge means the rotor should be resurfaced or replaced.' },
+        { title: 'Replace pads and reassemble', desc: 'Remove caliper bolts, slide out old pads, compress the piston with a C-clamp, insert new pads, and remount the caliper.' },
+        { title: 'Bleed brakes if needed', desc: 'If the pedal feels spongy, bleed the brake lines to remove trapped air. Start from the wheel farthest from the master cylinder.' },
+      ],
+      tools: [
+        { name: 'Floor jack & stands', icon: 'arrow-up' },
+        { name: 'Lug wrench', icon: 'wrench' },
+        { name: 'C-clamp', icon: 'maximize-2' },
+        { name: 'Socket set', icon: 'wrench' },
+        { name: 'Brake cleaner spray', icon: 'spray-can' },
+      ],
+      parts: [
+        { name: 'Brake pads (set)', icon: 'square' },
+        { name: 'Brake rotors', icon: 'disc' },
+        { name: 'Brake fluid (DOT 3/4)', icon: 'droplets' },
+        { name: 'Caliper pins & grease', icon: 'settings' },
+      ],
+      safety: [
+        'Always use jack stands — never rely on a jack alone.',
+        'Brake dust contains harmful particles; wear a mask and gloves.',
+        'Never compress the caliper piston with the bleeder valve closed if the brake fluid reservoir cap is sealed.',
+        'Test brakes at low speed before driving normally.',
+      ]
+    },
+    battery: {
+      title: 'Battery & Starting Issues',
+      difficulty: 'Beginner',
+      time: '30 min – 1 hour',
+      diffColor: '#44cc44',
+      summary: 'Car won\'t start or cranks slowly? Walk through battery testing, terminal cleaning, and replacement.',
+      steps: [
+        { title: 'Check for obvious signs', desc: 'Turn the key or press start. If you hear clicking or nothing at all, the battery is likely dead or the connections are corroded.' },
+        { title: 'Inspect battery terminals', desc: 'Pop the hood and look at the battery posts. White or green crusty buildup means corrosion that blocks current flow.' },
+        { title: 'Clean the terminals', desc: 'Disconnect negative (black) first, then positive (red). Use a wire brush or baking soda solution to scrub terminals and cable ends until shiny.' },
+        { title: 'Test battery voltage', desc: 'Use a multimeter set to DC voltage. A healthy battery reads 12.4–12.7V. Below 12.0V usually means replacement is needed.' },
+        { title: 'Replace if necessary', desc: 'Remove hold-down clamp, disconnect cables (negative first), lift out old battery, place new one, reconnect (positive first), and secure.' },
+      ],
+      tools: [
+        { name: 'Multimeter', icon: 'activity' },
+        { name: 'Wire brush', icon: 'paintbrush' },
+        { name: 'Wrench (10mm)', icon: 'wrench' },
+        { name: 'Baking soda + water', icon: 'beaker' },
+      ],
+      parts: [
+        { name: 'Car battery', icon: 'battery-full' },
+        { name: 'Terminal protector spray', icon: 'spray-can' },
+        { name: 'Battery terminal shims', icon: 'circle' },
+      ],
+      safety: [
+        'Always disconnect the negative terminal first to prevent short circuits.',
+        'Wear safety glasses — battery acid is corrosive.',
+        'Never smoke or use open flames near a battery; they release hydrogen gas.',
+        'Dispose of old batteries at an authorized recycling center.',
+      ]
+    },
+    overheating: {
+      title: 'Engine Overheating Fix',
+      difficulty: 'Intermediate',
+      time: '1–3 hours',
+      diffColor: '#ffaa00',
+      summary: 'Temperature gauge in the red? This guide helps you find and fix the most common causes of overheating.',
+      steps: [
+        { title: 'Pull over and let it cool', desc: 'If the temperature gauge is in the red, pull over safely. Turn off the AC and turn the heater to max to help dissipate heat. Wait 30+ minutes before opening the hood.' },
+        { title: 'Check coolant level', desc: 'Once cool, check the overflow reservoir. If it\'s empty, the system is low. Never open the radiator cap on a hot engine.' },
+        { title: 'Inspect for leaks', desc: 'Look under the car and around hoses for green, orange, or pink puddles. Check hose clamps and the water pump area.' },
+        { title: 'Test the thermostat', desc: 'A stuck-closed thermostat blocks coolant flow. Remove and place in boiling water — it should open. Replace if it doesn\'t.' },
+        { title: 'Check the cooling fan', desc: 'With the engine running and warm, the radiator fan should spin. If it doesn\'t, check the fan relay, fuse, and motor.' },
+        { title: 'Flush and refill coolant', desc: 'Drain old coolant, flush with water, then refill with the manufacturer-recommended coolant mix (usually 50/50).' },
+      ],
+      tools: [
+        { name: 'Drain pan', icon: 'box' },
+        { name: 'Pliers', icon: 'wrench' },
+        { name: 'Funnel', icon: 'triangle' },
+        { name: 'Infrared thermometer', icon: 'thermometer' },
+      ],
+      parts: [
+        { name: 'Coolant (50/50 mix)', icon: 'droplets' },
+        { name: 'Thermostat', icon: 'thermometer' },
+        { name: 'Radiator hoses', icon: 'cable' },
+        { name: 'Hose clamps', icon: 'lock' },
+      ],
+      safety: [
+        'NEVER open the radiator cap when the engine is hot — pressurized steam causes severe burns.',
+        'Coolant is toxic to pets and children; clean up any spills immediately.',
+        'Wait at least 30 minutes after the engine overheats before working on it.',
+        'If the head gasket is compromised (white smoke, milky oil), seek professional repair.',
+      ]
+    },
+    oil_leak: {
+      title: 'Oil Leak Diagnosis & Fix',
+      difficulty: 'Intermediate',
+      time: '1–4 hours',
+      diffColor: '#ffaa00',
+      summary: 'Spots under your car? Identify where the oil is leaking from and learn how to fix the most common causes.',
+      steps: [
+        { title: 'Identify the leak location', desc: 'Place cardboard under the engine overnight. The position of spots tells you where to look. Front = timing cover, middle = oil pan, rear = rear main seal.' },
+        { title: 'Clean the engine area', desc: 'Use degreaser to clean the area around the suspected leak so you can pinpoint the exact source after running the engine briefly.' },
+        { title: 'Check the oil drain plug', desc: 'Inspect the drain plug at the bottom of the oil pan. If it\'s loose or the washer is worn, tighten or replace the crush washer.' },
+        { title: 'Inspect the valve cover gasket', desc: 'The most common leak source. Look for oil seeping around the top edges of the engine. Replace the gasket if it\'s brittle or flattened.' },
+        { title: 'Check the oil filter', desc: 'A loose or double-gasketed oil filter leaks heavily. Hand-tighten the filter and ensure only one gasket is seated.' },
+        { title: 'Repair or replace gaskets', desc: 'Remove the valve cover, scrape old gasket material, apply new gasket with sealant if required, and torque bolts to spec.' },
+      ],
+      tools: [
+        { name: 'Degreaser spray', icon: 'spray-can' },
+        { name: 'Socket wrench set', icon: 'wrench' },
+        { name: 'Torque wrench', icon: 'wrench' },
+        { name: 'Scraper / gasket remover', icon: 'minus' },
+        { name: 'Flashlight', icon: 'flashlight' },
+      ],
+      parts: [
+        { name: 'Valve cover gasket', icon: 'square' },
+        { name: 'Drain plug crush washer', icon: 'circle' },
+        { name: 'RTV sealant', icon: 'droplets' },
+        { name: 'Engine oil', icon: 'droplets' },
+      ],
+      safety: [
+        'Oil on the exhaust can cause a fire — address leaks promptly.',
+        'Wear gloves; used motor oil contains carcinogens.',
+        'Ensure the engine is cool before working near it.',
+        'Dispose of old oil at an authorized recycling center, never down a drain.',
+      ]
+    },
+    transmission: {
+      title: 'Transmission Troubleshooting',
+      difficulty: 'Advanced',
+      time: '2–5 hours',
+      diffColor: '#ff4444',
+      summary: 'Slipping gears, delayed shifts, or strange noises? Start with these diagnostic steps before heading to a specialist.',
+      steps: [
+        { title: 'Check transmission fluid', desc: 'With the engine warm and running in Park, pull the transmission dipstick. Fluid should be red/pink and at the correct level. Dark or burnt-smelling fluid needs changing.' },
+        { title: 'Look for leaks', desc: 'Inspect under the car for red fluid. Common leak points: pan gasket, cooler lines, and axle seals.' },
+        { title: 'Scan for error codes', desc: 'Use an OBD-II scanner to check for transmission-related codes (P0700 series). This narrows down the issue significantly.' },
+        { title: 'Perform a fluid and filter change', desc: 'Drop the transmission pan, replace the filter, clean the pan and magnet, install a new gasket, and refill with the correct fluid type.' },
+        { title: 'Test drive and monitor', desc: 'After service, drive normally and note shift quality. If problems persist, the issue may be internal (solenoids, clutch packs) requiring professional repair.' },
+      ],
+      tools: [
+        { name: 'OBD-II scanner', icon: 'cpu' },
+        { name: 'Drain pan', icon: 'box' },
+        { name: 'Socket set', icon: 'wrench' },
+        { name: 'Funnel with long neck', icon: 'triangle' },
+      ],
+      parts: [
+        { name: 'Transmission fluid (ATF)', icon: 'droplets' },
+        { name: 'Trans filter & gasket kit', icon: 'filter' },
+        { name: 'Pan bolts (if corroded)', icon: 'settings' },
+      ],
+      safety: [
+        'Transmission fluid is hot when the engine has been running — let it cool.',
+        'Use the exact fluid type specified in your owner\'s manual.',
+        'Internal transmission repair requires specialized knowledge — don\'t disassemble unless experienced.',
+        'If the vehicle won\'t move at all, have it towed rather than forcing it.',
+      ]
+    },
+    suspension: {
+      title: 'Suspension Inspection & Repair',
+      difficulty: 'Intermediate',
+      time: '2–4 hours',
+      diffColor: '#ffaa00',
+      summary: 'Bouncy ride, pulling to one side, or clunking over bumps? Diagnose common suspension issues here.',
+      steps: [
+        { title: 'Bounce test', desc: 'Push down firmly on each corner of the car and release. It should bounce once and settle. More than two bounces means the shocks/struts are worn.' },
+        { title: 'Visual inspection', desc: 'Look at each shock/strut for oil leaks. Check for torn rubber bushings on control arms and sway bar links.' },
+        { title: 'Check tire wear patterns', desc: 'Uneven wear (inside or outside edge) indicates alignment issues, often caused by worn suspension components.' },
+        { title: 'Inspect ball joints and tie rods', desc: 'With the car raised, grab the tire at 12 and 6 o\'clock and wiggle. Any play indicates worn ball joints. At 3 and 9 = tie rod ends.' },
+        { title: 'Replace worn components', desc: 'Replace shocks/struts, bushings, or links as identified. Always replace in pairs (both sides) for balanced handling.' },
+        { title: 'Get an alignment', desc: 'After any suspension work, get a professional wheel alignment to ensure proper tire wear and handling.' },
+      ],
+      tools: [
+        { name: 'Floor jack & stands', icon: 'arrow-up' },
+        { name: 'Spring compressor', icon: 'minimize-2' },
+        { name: 'Torque wrench', icon: 'wrench' },
+        { name: 'Pry bar', icon: 'minus' },
+      ],
+      parts: [
+        { name: 'Shocks/Struts (pair)', icon: 'move-vertical' },
+        { name: 'Sway bar end links', icon: 'link' },
+        { name: 'Control arm bushings', icon: 'circle' },
+        { name: 'Ball joints', icon: 'target' },
+      ],
+      safety: [
+        'Spring compressors are extremely dangerous if used incorrectly — follow instructions carefully.',
+        'Always support the vehicle on jack stands when working underneath.',
+        'Worn suspension affects braking distance — repair promptly.',
+        'Have the alignment checked professionally after any suspension work.',
+      ]
+    },
+    ac_heat: {
+      title: 'AC & Heating System Fix',
+      difficulty: 'Beginner to Intermediate',
+      time: '1–3 hours',
+      diffColor: '#ffaa00',
+      summary: 'No cold air or no heat? This guide covers the basics of diagnosing your vehicle\'s climate system.',
+      steps: [
+        { title: 'Check the basics first', desc: 'Make sure the AC or heat controls are set correctly. Check that the blower fan works on all speeds. A dead fan may just be a blown fuse.' },
+        { title: 'Inspect the cabin air filter', desc: 'A clogged cabin filter reduces airflow dramatically. It\'s usually behind the glove box — replace it if dirty (every 15–20k miles).' },
+        { title: 'Check refrigerant level (AC)', desc: 'Connect an AC gauge to the low-pressure port. Low refrigerant means a leak exists. A simple recharge kit can restore cold air temporarily.' },
+        { title: 'Check coolant level (Heat)', desc: 'No heat often means low coolant. The heater core uses engine coolant for warmth. Top off and check for leaks if low.' },
+        { title: 'Inspect the compressor (AC)', desc: 'With the AC on max, look at the compressor clutch. If it\'s not engaging, the issue may be electrical (relay, fuse) or the compressor itself.' },
+      ],
+      tools: [
+        { name: 'AC gauge set', icon: 'gauge' },
+        { name: 'Screwdriver set', icon: 'wrench' },
+        { name: 'Multimeter', icon: 'activity' },
+        { name: 'Flashlight', icon: 'flashlight' },
+      ],
+      parts: [
+        { name: 'Cabin air filter', icon: 'filter' },
+        { name: 'AC recharge kit', icon: 'spray-can' },
+        { name: 'Blower motor resistor', icon: 'cpu' },
+        { name: 'Coolant', icon: 'droplets' },
+      ],
+      safety: [
+        'AC refrigerant is under high pressure — never open the high-pressure side.',
+        'Refrigerant can cause frostbite on contact with skin.',
+        'If you suspect a heater core leak (sweet smell, foggy windshield), address it quickly.',
+        'Professional AC service is recommended for major leaks or compressor replacement.',
+      ]
+    },
+    lights: {
+      title: 'Lighting System Repair',
+      difficulty: 'Beginner',
+      time: '15–45 min',
+      diffColor: '#44cc44',
+      summary: 'Headlight, tail light, or turn signal out? Most bulb replacements are quick and easy DIY jobs.',
+      steps: [
+        { title: 'Identify which light is out', desc: 'Walk around the car with lights on. Check headlights (low and high beam), tail lights, brake lights, turn signals, and reverse lights.' },
+        { title: 'Check the fuse first', desc: 'Consult your owner\'s manual for the fuse box location and diagram. Pull the relevant fuse and check if the wire inside is broken.' },
+        { title: 'Access the bulb housing', desc: 'For headlights, usually accessible from behind the headlight under the hood. For tail lights, often accessible through the trunk with a panel removed.' },
+        { title: 'Remove and replace the bulb', desc: 'Twist the bulb socket counterclockwise to remove. Pull the old bulb out (don\'t touch the new halogen bulb with bare fingers — oils cause hot spots). Insert and twist to lock.' },
+        { title: 'Test the new bulb', desc: 'Turn on the lights to verify the new bulb works. If it doesn\'t, check the socket for corrosion or wiring issues.' },
+      ],
+      tools: [
+        { name: 'Screwdriver', icon: 'wrench' },
+        { name: 'Gloves (lint-free)', icon: 'hand' },
+        { name: 'Fuse puller', icon: 'minus' },
+      ],
+      parts: [
+        { name: 'Replacement bulb', icon: 'lightbulb' },
+        { name: 'Spare fuses', icon: 'zap' },
+        { name: 'Electrical contact cleaner', icon: 'spray-can' },
+      ],
+      safety: [
+        'Don\'t touch halogen or HID bulbs with bare hands — use gloves or a clean cloth.',
+        'Disconnect the battery before working on wiring.',
+        'LED and HID conversions may not be street legal in all areas — check local laws.',
+        'Ensure lights are aimed correctly after replacement to avoid blinding other drivers.',
+      ]
+    },
+    exhaust: {
+      title: 'Exhaust & Emissions Fix',
+      difficulty: 'Intermediate',
+      time: '1–3 hours',
+      diffColor: '#ffaa00',
+      summary: 'Check engine light for emissions, loud exhaust, or failed inspection? Diagnose and address common exhaust system issues.',
+      steps: [
+        { title: 'Scan for diagnostic codes', desc: 'Use an OBD-II scanner. Common emissions codes: P0420 (catalytic converter efficiency), P0171/P0174 (lean conditions), P0440 series (EVAP system).' },
+        { title: 'Inspect for exhaust leaks', desc: 'With the engine running, carefully feel for escaping exhaust along the pipes, joints, and manifold. Listen for hissing or popping sounds.' },
+        { title: 'Check oxygen sensors', desc: 'O2 sensors monitor exhaust gases. A faulty sensor triggers the check engine light and hurts fuel economy. Most cars have 2–4 sensors.' },
+        { title: 'Inspect the catalytic converter', desc: 'A clogged cat causes reduced power and a sulfur (rotten egg) smell. Tap it gently — rattling means the internal substrate has broken apart.' },
+        { title: 'Replace failing components', desc: 'O2 sensors unscrew from the exhaust pipe (use penetrating oil). Exhaust clamps and hangers can be replaced to fix loose sections. Cat replacement is more involved.' },
+        { title: 'Clear codes and test drive', desc: 'After repairs, clear the OBD codes and drive for a complete drive cycle. Recheck to confirm the issue is resolved before re-inspection.' },
+      ],
+      tools: [
+        { name: 'OBD-II scanner', icon: 'cpu' },
+        { name: 'O2 sensor socket', icon: 'wrench' },
+        { name: 'Penetrating oil', icon: 'spray-can' },
+        { name: 'Jack and stands', icon: 'arrow-up' },
+      ],
+      parts: [
+        { name: 'Oxygen sensor(s)', icon: 'activity' },
+        { name: 'Exhaust clamps', icon: 'lock' },
+        { name: 'Exhaust gaskets', icon: 'square' },
+        { name: 'Catalytic converter', icon: 'box' },
+      ],
+      safety: [
+        'Exhaust gases contain carbon monoxide — never work in an enclosed space with the engine running.',
+        'Exhaust components get extremely hot; wait for the car to cool completely.',
+        'Rust and sharp edges are common on exhaust parts — wear heavy gloves.',
+        'Catalytic converter theft is common; consider a cat shield if replacing.',
+      ]
+    },
+  };
+
+  // Default config
+  const defaultConfig = {
+    app_title: 'AutoFix Helper',
+    tagline: 'Diagnose & fix your vehicle',
+    diagnose_button_text: 'Diagnose Issue',
+    background_color: '#0d0d0d',
+    surface_color: '#1a1a1a',
+    text_color: '#e8e4df',
+    primary_action_color: '#ff6b35',
+    secondary_action_color: '#6b6560',
+    font_family: 'DM Sans',
+    font_size: 16,
+  };
+
+  function applyConfig(config) {
+    const bg = config.background_color || defaultConfig.background_color;
+    const surface = config.surface_color || defaultConfig.surface_color;
+    const text = config.text_color || defaultConfig.text_color;
+    const primary = config.primary_action_color || defaultConfig.primary_action_color;
+    const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+    const font = config.font_family || defaultConfig.font_family;
+    const fontSize = config.font_size || defaultConfig.font_size;
+
+    const app = document.getElementById('app');
+    app.style.backgroundColor = bg;
+    app.style.color = text;
+    app.style.fontFamily = `${font}, DM Sans, sans-serif`;
+
+    // Title
+    const titleEl = document.getElementById('appTitle');
+    if (titleEl) {
+      titleEl.textContent = config.app_title || defaultConfig.app_title;
+      titleEl.style.color = primary;
+      titleEl.style.fontSize = `${fontSize * 1.3}px`;
+    }
+    const taglineEl = document.getElementById('appTagline');
+    if (taglineEl) {
+      taglineEl.textContent = config.tagline || defaultConfig.tagline;
+      taglineEl.style.color = secondary;
+      taglineEl.style.fontSize = `${fontSize * 0.8}px`;
+    }
+
+    // Diagnose button text
+    const diagBtnText = document.getElementById('diagnoseBtnText');
+    if (diagBtnText) diagBtnText.textContent = config.diagnose_button_text || defaultConfig.diagnose_button_text;
+
+    // Progress bar
+    const pb = document.getElementById('progressBar');
+    if (pb) pb.style.backgroundColor = primary;
+
+    // All buttons with primary bg
+    document.querySelectorAll('[style*="background-color: #ff6b35"], [data-primary-btn]').forEach(btn => {
+      btn.style.backgroundColor = primary;
+      btn.style.color = bg;
+    });
+
+    // All inputs/textareas
+    document.querySelectorAll('input, textarea, select').forEach(el => {
+      el.style.backgroundColor = surface;
+      el.style.color = text;
+      el.style.fontSize = `${fontSize * 0.875}px`;
+    });
+
+    // Labels
+    document.querySelectorAll('label, .text-xs.font-semibold').forEach(el => {
+      if (el.style && !el.closest('[data-chip]')) {
+        el.style.color = secondary;
+      }
+    });
+
+    // Icon header
+    const iconWrap = document.querySelector('.w-10.h-10');
+    if (iconWrap) iconWrap.style.backgroundColor = primary;
+
+    // Scroll track
+    const progressTrack = document.querySelector('.h-1');
+    if (progressTrack) progressTrack.style.backgroundColor = surface;
+
+    // Rebuild chips with current colors
+    renderChips(config);
+  }
+
+  function renderChips(config) {
+    const container = document.getElementById('issueChips');
+    if (!container) return;
+    const primary = config.primary_action_color || defaultConfig.primary_action_color;
+    const surface = config.surface_color || defaultConfig.surface_color;
+    const text = config.text_color || defaultConfig.text_color;
+    const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+    container.innerHTML = '';
+    commonIssues.forEach(issue => {
+      const isSelected = selectedIssue === issue.id;
+      const chip = document.createElement('button');
+      chip.className = 'issue-chip flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all';
+      chip.setAttribute('data-chip', issue.id);
+      chip.style.backgroundColor = isSelected ? primary : surface;
+      chip.style.color = isSelected ? '#0d0d0d' : secondary;
+      chip.style.border = isSelected ? `1.5px solid ${primary}` : `1.5px solid #2a2a2a`;
+      if (isSelected) chip.classList.add('selected');
+      chip.innerHTML = `<i data-lucide="${issue.icon}" style="width:14px;height:14px;"></i> ${issue.label}`;
+      chip.onclick = () => {
+        selectedIssue = selectedIssue === issue.id ? null : issue.id;
+        renderChips(config);
+      };
+      container.appendChild(chip);
+    });
+    lucide.createIcons();
+  }
+
+  function goToPage(page) {
+    const p1 = document.getElementById('page1');
+    const p2 = document.getElementById('page2');
+    const p3 = document.getElementById('page3');
+    const pb = document.getElementById('progressBar');
+
+    p1.style.display = 'none';
+    p2.style.display = 'none';
+    p3.style.display = 'none';
+
+    if (page === 1) {
+      p1.style.display = 'block';
+      pb.style.width = '33%';
+    } else if (page === 2) {
+      p2.style.display = 'block';
+      pb.style.width = '66%';
+      const make = document.getElementById('carMake').value || '—';
+      const model = document.getElementById('carModel').value || '—';
+      const year = document.getElementById('carYear').value || '—';
+      document.getElementById('vehicleSummary').textContent = `Your vehicle: ${year} ${make} ${model}`;
+      const cfg = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      renderChips(cfg);
+    } else if (page === 3) {
+      p3.style.display = 'block';
+      pb.style.width = '100%';
+    }
+    currentPage = page;
+    document.getElementById('app').scrollTop = 0;
+  }
+
+  function diagnose() {
+    const errEl = document.getElementById('diagnoseError');
+    if (!selectedIssue) {
+      errEl.textContent = 'Please select an issue category above.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    const data = repairData[selectedIssue];
+    if (!data) return;
+
+    const make = document.getElementById('carMake').value || 'Your vehicle';
+    const model = document.getElementById('carModel').value || '';
+    const year = document.getElementById('carYear').value || '';
+    const vehicle = `${year} ${make} ${model}`.trim();
+
+    const cfg = window.elementSdk ? window.elementSdk.config : defaultConfig;
+    const primary = cfg.primary_action_color || defaultConfig.primary_action_color;
+    const surface = cfg.surface_color || defaultConfig.surface_color;
+    const text = cfg.text_color || defaultConfig.text_color;
+    const secondary = cfg.secondary_action_color || defaultConfig.secondary_action_color;
+    const bg = cfg.background_color || defaultConfig.background_color;
+    const font = cfg.font_family || defaultConfig.font_family;
+    const fontSize = cfg.font_size || defaultConfig.font_size;
+
+    let html = '';
+
+    // Header
+    html += `<div class="mb-6 slide-up">
+      <div class="flex items-center gap-2 mb-1">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background-color:${primary};">
+          <i data-lucide="wrench" style="width:16px;height:16px;color:${bg};"></i>
+        </div>
+        <h2 class="text-lg font-bold" style="font-size:${fontSize*1.25}px;">${data.title}</h2>
+      </div>
+      <p class="text-xs" style="color:${secondary};">For: ${vehicle}</p>
+    </div>`;
+
+    // Meta badges
+    html += `<div class="flex flex-wrap gap-2 mb-6 slide-up">
+      <span class="px-3 py-1 rounded-full text-xs font-semibold" style="background-color:${surface};border:1px solid #2a2a2a;">
+        <i data-lucide="clock" style="width:12px;height:12px;display:inline;vertical-align:-2px;color:${secondary};"></i> ${data.time}
+      </span>
+      <span class="px-3 py-1 rounded-full text-xs font-semibold" style="background-color:${surface};border:1px solid #2a2a2a;color:${data.diffColor};">
+        <i data-lucide="signal" style="width:12px;height:12px;display:inline;vertical-align:-2px;"></i> ${data.difficulty}
+      </span>
+    </div>`;
+
+    // Summary
+    html += `<p class="text-sm mb-8 leading-relaxed slide-up" style="color:${secondary};font-size:${fontSize*0.875}px;">${data.summary}</p>`;
+
+    // Safety Tips
+    html += `<div class="mb-8 rounded-xl p-4 slide-up" style="background-color:#1c1008;border:1px solid #4a2800;">
+      <div class="flex items-center gap-2 mb-3">
+        <i data-lucide="alert-triangle" style="width:18px;height:18px;color:#ffaa00;"></i>
+        <h3 class="font-bold text-sm" style="color:#ffaa00;">Safety First</h3>
+      </div>
+      <ul class="space-y-2">
+        ${data.safety.map(s => `<li class="flex gap-2 text-xs leading-relaxed" style="color:#cca050;"><span style="color:#ffaa00;margin-top:2px;">•</span> ${s}</li>`).join('')}
+      </ul>
+    </div>`;
+
+    // Steps
+    html += `<h3 class="text-sm font-bold uppercase tracking-wider mb-4" style="color:${secondary};">Step-by-Step Guide</h3>`;
+    html += `<div class="space-y-3 mb-8">`;
+    data.steps.forEach((step, i) => {
+      html += `<div class="step-card rounded-xl p-4" style="background-color:${surface};border:1px solid #2a2a2a;">
+        <div class="flex gap-3">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 font-mono font-bold text-xs" style="background-color:${primary};color:${bg};">${i+1}</div>
+          <div>
+            <h4 class="font-semibold text-sm mb-1" style="font-size:${fontSize*0.875}px;">${step.title}</h4>
+            <p class="text-xs leading-relaxed" style="color:${secondary};font-size:${fontSize*0.75}px;">${step.desc}</p>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+
+    // Tools & Parts
+    html += `<div class="grid grid-cols-2 gap-3 mb-8">`;
+    // Tools
+    html += `<div class="rounded-xl p-4" style="background-color:${surface};border:1px solid #2a2a2a;">
+      <div class="flex items-center gap-2 mb-3">
+        <i data-lucide="wrench" style="width:14px;height:14px;color:${primary};"></i>
+        <h4 class="font-bold text-xs uppercase tracking-wider" style="color:${primary};">Tools Needed</h4>
+      </div>
+      <ul class="space-y-2">
+        ${data.tools.map(t => `<li class="flex items-center gap-2 text-xs" style="color:${secondary};"><i data-lucide="${t.icon}" style="width:12px;height:12px;color:${text};"></i> ${t.name}</li>`).join('')}
+      </ul>
+    </div>`;
+    // Parts
+    html += `<div class="rounded-xl p-4" style="background-color:${surface};border:1px solid #2a2a2a;">
+      <div class="flex items-center gap-2 mb-3">
+        <i data-lucide="package" style="width:14px;height:14px;color:${primary};"></i>
+        <h4 class="font-bold text-xs uppercase tracking-wider" style="color:${primary};">Parts Needed</h4>
+      </div>
+      <ul class="space-y-2">
+        ${data.parts.map(p => `<li class="flex items-center gap-2 text-xs" style="color:${secondary};"><i data-lucide="${p.icon}" style="width:12px;height:12px;color:${text};"></i> ${p.name}</li>`).join('')}
+      </ul>
+    </div>`;
+    html += `</div>`;
+
+    // Disclaimer
+    html += `<div class="rounded-xl p-4 mb-6 text-center slide-up" style="background-color:${surface};border:1px solid #2a2a2a;">
+      <p class="text-xs" style="color:${secondary};">⚠️ This is a general guide. Always consult your vehicle's service manual for model-specific instructions. When in doubt, seek professional help.</p>
+    </div>`;
+
+    // New diagnosis button
+    html += `<button onclick="goToPage(1)" data-primary-btn class="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:brightness-110" style="background-color:${primary};color:${bg};">
+      <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i> New Diagnosis
+    </button>`;
+
+    document.getElementById('solutionContent').innerHTML = html;
+    goToPage(3);
+    lucide.createIcons();
+  }
+
+  // Element SDK init
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => {
+      applyConfig(config);
+    },
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        {
+          get: () => config.background_color || defaultConfig.background_color,
+          set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+        },
+        {
+          get: () => config.surface_color || defaultConfig.surface_color,
+          set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+        },
+        {
+          get: () => config.text_color || defaultConfig.text_color,
+          set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+        },
+        {
+          get: () => config.primary_action_color || defaultConfig.primary_action_color,
+          set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+        },
+        {
+          get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+          set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }
+        },
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => config.font_family || defaultConfig.font_family,
+        set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => config.font_size || defaultConfig.font_size,
+        set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      },
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['app_title', config.app_title || defaultConfig.app_title],
+      ['tagline', config.tagline || defaultConfig.tagline],
+      ['diagnose_button_text', config.diagnose_button_text || defaultConfig.diagnose_button_text],
+    ])
+  });
+
+  // Initial render
+  renderChips(defaultConfig);
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9df7b46c17b8eeee',t:'MTc3NDA0MTAzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
